@@ -41,10 +41,6 @@ permissions:
   contents: write
   issues: write
 
-concurrency:
-  group: guestbook
-  cancel-in-progress: false
-
 jobs:
   sign:
     if: startsWith(github.event.issue.title, 'guestbook')
@@ -103,7 +99,7 @@ Anyone on GitHub can open an issue, so the message is treated as untrusted:
 
 **Will normal issues be touched?** No. Only issues whose title starts with `title_prefix` are handled.
 
-**Two people signed at once. Is that OK?** Yes. The `concurrency` block makes signings wait their turn, and the push is retried if another workflow pushed at the same moment.
+**Two people signed at once. Is that OK?** Yes. If another signing or push lands first, the action starts again from the latest version of your branch and adds the new signature on top, up to 5 times.
 
 ## Contributing
 

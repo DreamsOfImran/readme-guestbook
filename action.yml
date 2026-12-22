@@ -55,21 +55,7 @@ runs:
         GB_MAX_ENTRIES: ${{ inputs.max_entries }}
         GB_MAX_LENGTH: ${{ inputs.max_length }}
         GB_BLOCKED_USERS: ${{ inputs.blocked_users }}
-      run: python3 "$GITHUB_ACTION_PATH/src/guestbook.py"
-
-    - if: steps.gb.outputs.action == 'added'
-      shell: bash
-      env:
-        LOGIN: ${{ steps.gb.outputs.login }}
-        GB_README: ${{ inputs.readme }}
-        GB_DATA_FILE: ${{ inputs.data_file }}
-      run: |
-        git config user.name "github-actions[bot]"
-        git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-        git add "$GB_README" "$GB_DATA_FILE"
-        git commit -m "guestbook: add @$LOGIN"
-        # other workflows may push at the same moment: retry once
-        git pull --rebase && git push || { sleep 10; git pull --rebase && git push; }
+      run: bash "$GITHUB_ACTION_PATH/src/sign.sh"
 
     - if: steps.gb.outputs.action == 'added' && inputs.close_issue == 'true'
       shell: bash
