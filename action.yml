@@ -1,5 +1,5 @@
 name: "README Guestbook"
-description: "Let visitors sign a guestbook on your GitHub profile README through an issue. Messages are cleaned, added, committed and the issue is closed with a thank-you."
+description: "Let visitors sign a guestbook on your GitHub profile README by opening an issue. Messages are cleaned and added for you."
 author: "DreamsOfImran"
 branding:
   icon: book-open
