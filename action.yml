@@ -1,0 +1,87 @@
+name: "README Guestbook"
+description: "Let visitors sign a guestbook on your GitHub profile README through an issue. Messages are cleaned, added, committed and the issue is closed with a thank-you."
+author: "DreamsOfImran"
+branding:
+  icon: book-open
+  color: purple
+
+inputs:
+  title_prefix:
+    description: "Only issues whose title starts with this (any case) are treated as signatures."
+    default: guestbook
+  readme:
+    description: "README file holding the GUESTBOOK markers."
+    default: README.md
+  data_file:
+    description: "JSON file that stores every signature."
+    default: guestbook.json
+  max_entries:
+    description: "How many of the newest signatures to show."
+    default: "10"
+  max_length:
+    description: "Maximum message length in characters."
+    default: "80"
+  thank_you:
+    description: "Comment posted on the issue before closing it. A link to the profile is added after it."
+    default: "Thanks for signing my guestbook! 🎉"
+  close_issue:
+    description: "Comment on and close the issue after adding the signature."
+    default: "true"
+  blocked_users:
+    description: "Comma-separated logins whose issues are closed without adding a signature."
+    default: ""
+  token:
+    description: "Token used to comment on and close the issue."
+    default: ${{ github.token }}
+
+outputs:
+  action:
+    description: "added, skipped (blocked user) or ignored (title did not match)."
+    value: ${{ steps.gb.outputs.action }}
+  login:
+    description: "Login of the issue author."
+    value: ${{ steps.gb.outputs.login }}
+
+runs:
+  using: composite
+  steps:
+    # Untrusted issue text is only read by the script from GITHUB_EVENT_PATH, never placed in a shell line.
+    - id: gb
+      shell: bash
+      env:
+        GB_TITLE_PREFIX: ${{ inputs.title_prefix }}
+        GB_README: ${{ inputs.readme }}
+        GB_DATA_FILE: ${{ inputs.data_file }}
+        GB_MAX_ENTRIES: ${{ inputs.max_entries }}
+        GB_MAX_LENGTH: ${{ inputs.max_length }}
+        GB_BLOCKED_USERS: ${{ inputs.blocked_users }}
+      run: python3 "$GITHUB_ACTION_PATH/src/guestbook.py"
+
+    - if: steps.gb.outputs.action == 'added'
+      shell: bash
+      env:
+        LOGIN: ${{ steps.gb.outputs.login }}
+        GB_README: ${{ inputs.readme }}
+        GB_DATA_FILE: ${{ inputs.data_file }}
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+        git add "$GB_README" "$GB_DATA_FILE"
+        git commit -m "guestbook: add @$LOGIN"
+        # other workflows may push at the same moment: retry once
+        git pull --rebase && git push || { sleep 10; git pull --rebase && git push; }
+
+    - if: steps.gb.outputs.action == 'added' && inputs.close_issue == 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        NUMBER: ${{ github.event.issue.number }}
+        THANK_YOU: ${{ inputs.thank_you }}
+      run: gh issue close "$NUMBER" -R "$GITHUB_REPOSITORY" --comment "$THANK_YOU Your message is now on https://github.com/$GITHUB_REPOSITORY_OWNER"
+
+    - if: steps.gb.outputs.action == 'skipped'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        NUMBER: ${{ github.event.issue.number }}
+      run: gh issue close "$NUMBER" -R "$GITHUB_REPOSITORY"

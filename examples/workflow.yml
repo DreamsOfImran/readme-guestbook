@@ -1,0 +1,25 @@
+# Save as .github/workflows/guestbook.yml in your profile repo (github.com/<you>/<you>).
+name: Guestbook
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: guestbook
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    if: startsWith(github.event.issue.title, 'guestbook')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: DreamsOfImran/readme-guestbook@v1
+        # with:
+        #   max_entries: 10
+        #   blocked_users: some-spammer, another-one

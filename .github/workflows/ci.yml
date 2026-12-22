@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 -m unittest discover -s tests -v
+
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Run the script against a fixture event
+        run: |
+          mkdir -p /tmp/gb && cp tests/fixtures/README.md /tmp/gb/README.md
+          echo '{"issue":{"title":"Guestbook: sign","body":"Hello <b>CI</b> https://x.io","user":{"login":"octocat"}}}' > /tmp/gb/event.json
+          GITHUB_EVENT_PATH=/tmp/gb/event.json GB_README=/tmp/gb/README.md GB_DATA_FILE=/tmp/gb/guestbook.json \
+            GITHUB_OUTPUT=/tmp/gb/out python3 src/guestbook.py
+          grep -q "action=added" /tmp/gb/out
+          grep -q "| Hello CI |" /tmp/gb/README.md
